@@ -61,7 +61,7 @@ jobs:
       # 6. Login to Amazon ECR
       - name: Login to Amazon ECR
         id: login-ecr
-        uses: aws-actions/amazon-ecr-login@f2e9fc7a253b355c1890b65e6f6f0e2ac3e6e22f78
+        uses: aws-actions/amazon-ecr-login@f2e9fc6c2b355c1890b65e6f6f0e2ac3e6e22f78
 
       # 7. Build Docker Image
       - name: Build Docker Image
@@ -72,7 +72,7 @@ jobs:
           docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG .
           docker images
 
-      # 8. Verify Local Docker Image
+      # 8. Verify Docker Image
       - name: Verify Docker Image
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
