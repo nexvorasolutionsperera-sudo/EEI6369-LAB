@@ -1,3 +1,4 @@
+
 name: DevSecOps Pipeline
 
 on:
@@ -14,17 +15,20 @@ jobs:
     name: Build, Security Scan and Push to ECR
     runs-on: ubuntu-latest
 
+    env:
+      ECR_REPOSITORY: eei6369
+
     steps:
 
       # 1. Checkout Source Code
       - name: Checkout Code
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
 
       # 2. Setup Java 17
       - name: Set up JDK 17
-        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
         with:
           java-version: '17'
           distribution: 'temurin'
@@ -48,7 +52,7 @@ jobs:
 
       # 5. Configure AWS Credentials
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502 # v4.0.2
+        uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -57,33 +61,40 @@ jobs:
       # 6. Login to Amazon ECR
       - name: Login to Amazon ECR
         id: login-ecr
-        uses: aws-actions/amazon-ecr-login@f2e9fc6c2b355c1890b65e6f6f0e2ac3e6e22f78 # v2.1.2
+        uses: aws-actions/amazon-ecr-login@f2e9fc7a253b355c1890b65e6f6f0e2ac3e6e22f78
 
       # 7. Build Docker Image
       - name: Build Docker Image
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          ECR_REPOSITORY: eei6369
           IMAGE_TAG: ${{ github.sha }}
         run: |
           docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG .
+          docker images
 
-      # 8. Trivy Container Vulnerability Scan
+      # 8. Verify Local Docker Image
+      - name: Verify Docker Image
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker image inspect $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
+
+      # 9. Trivy Container Vulnerability Scan
       - name: Trivy Container Vulnerability Scan
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
-          image-ref: ${{ steps.login-ecr.outputs.registry }}/student-service:${{ github.sha }}
+          image-ref: ${{ steps.login-ecr.outputs.registry }}/eei6369:${{ github.sha }}
           format: table
           exit-code: '1'
           ignore-unfixed: true
           vuln-type: 'os,library'
           severity: 'CRITICAL'
 
-      # 9. Push Docker Image to Amazon ECR
+      # 10. Push Docker Image to Amazon ECR
       - name: Push Image to Amazon ECR
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          ECR_REPOSITORY: eei6369
           IMAGE_TAG: ${{ github.sha }}
         run: |
           docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
